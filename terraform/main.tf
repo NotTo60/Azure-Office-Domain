@@ -96,9 +96,9 @@ resource "azurerm_storage_account" "files" {
   # to ensure proper domain setup and avoid placeholder value issues
 }
 resource "azurerm_storage_share" "share" {
-  name                 = local.file_share_name
-  storage_account_id   = azurerm_storage_account.files.id
-  quota                = local.file_quota_gb
+  name               = local.file_share_name
+  storage_account_id = azurerm_storage_account.files.id
+  quota              = local.file_quota_gb
 }
 
 # Windows DC VM
@@ -112,6 +112,85 @@ resource "azurerm_network_interface" "dcnic" {
     private_ip_address_allocation = "Dynamic"
   }
 }
+
+# Inbound only, from the VNet address space and the office VPN CIDR.
+# Azure NSGs are stateful, so replies to these flows are allowed without
+# matching outbound rules. Outbound stays on the Azure defaults so the DC
+# can still reach Windows Update and other internet endpoints.
+# Host traffic with 168.63.129.16 is not filtered by an NSG unless a rule
+# targets an AzurePlatform* service tag; this group does not.
+resource "azurerm_network_security_group" "dc" {
+  name                = "nsg-dc"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+
+  security_rule {
+    name                    = "AllowActiveDirectoryTcp"
+    description             = "AD DS, DNS, SMB, and RDP from the VNet and office VPN"
+    priority                = 100
+    direction               = "Inbound"
+    access                  = "Allow"
+    protocol                = "Tcp"
+    source_port_range       = "*"
+    destination_port_ranges = ["53", "88", "135", "139", "389", "445", "464", "636", "3268", "3269", "3389", "9389", "49152-65535"]
+    source_address_prefixes = tolist(setunion(
+      azurerm_virtual_network.vnet.address_space,
+      toset([var.office_address_space]),
+    ))
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                    = "AllowActiveDirectoryUdp"
+    description             = "DNS, Kerberos, NTP, LDAP, and NetBIOS from the VNet and office VPN"
+    priority                = 110
+    direction               = "Inbound"
+    access                  = "Allow"
+    protocol                = "Udp"
+    source_port_range       = "*"
+    destination_port_ranges = ["53", "88", "123", "137", "138", "389", "464"]
+    source_address_prefixes = tolist(setunion(
+      azurerm_virtual_network.vnet.address_space,
+      toset([var.office_address_space]),
+    ))
+    destination_address_prefix = "*"
+  }
+
+  # The built-in AllowAzureLoadBalancerInBound rule is priority 65001.
+  # DenyAllOtherInbound below would override it, so keep probe traffic allowed.
+  security_rule {
+    name                       = "AllowAzureLoadBalancer"
+    description                = "Preserve Azure Load Balancer probes above the explicit deny"
+    priority                   = 3900
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "AzureLoadBalancer"
+    destination_address_prefix = "*"
+  }
+
+  # Overrides the built-in AllowVNetInBound rule (priority 65000).
+  security_rule {
+    name                       = "DenyAllOtherInbound"
+    description                = "Block inbound traffic that is not required for the DC"
+    priority                   = 4000
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_network_interface_security_group_association" "dc" {
+  network_interface_id      = azurerm_network_interface.dcnic.id
+  network_security_group_id = azurerm_network_security_group.dc.id
+}
+
 resource "azurerm_windows_virtual_machine" "dc" {
   name                  = "dc01"
   admin_username        = local.vm_admin_username
