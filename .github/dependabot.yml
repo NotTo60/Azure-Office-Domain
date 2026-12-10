@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: terraform
+    directory: /terraform
+    schedule:
+      interval: weekly
+
+  # No workflow files exist yet. Dependabot uses this entry once
+  # .github/workflows is added.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
