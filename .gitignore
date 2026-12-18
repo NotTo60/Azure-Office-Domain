@@ -4,6 +4,8 @@
 *.tfstate.*
 crash.log
 *.tfvars
+# Local backend config copied from backend.tf.example.
+backend.tf
 override.tf
 override.tf.json
 *_override.tf

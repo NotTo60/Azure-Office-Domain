@@ -1,0 +1,21 @@
+# Copy to backend.tf (gitignored) and replace the placeholders, then run:
+#   terraform init -migrate-state
+#
+# Do not commit backend.tf. The azurerm backend stores state in a blob and
+# locks that blob with a lease for the duration of plan/apply, so two
+# operations cannot write state at the same time. No extra lock resource
+# is required.
+#
+# use_azuread_auth avoids putting a storage account key in this file.
+# The identity running Terraform needs Storage Blob Data Contributor on
+# the state account so it can read, write, and lease the blob.
+
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "rg-tfstate"
+    storage_account_name = "sttfstateexample"
+    container_name       = "tfstate"
+    key                  = "office-domain.terraform.tfstate"
+    use_azuread_auth     = true
+  }
+}

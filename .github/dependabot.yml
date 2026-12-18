@@ -5,8 +5,7 @@ updates:
     schedule:
       interval: weekly
 
-  # No workflow files exist yet. Dependabot uses this entry once
-  # .github/workflows is added.
+  # Updates actions referenced by .github/workflows, including terraform-ci.yml.
   - package-ecosystem: github-actions
     directory: /
     schedule:

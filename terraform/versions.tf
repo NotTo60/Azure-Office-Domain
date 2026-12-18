@@ -1,11 +1,20 @@
 terraform {
+  required_version = ">= 1.5.0"
+
   required_providers {
     azurerm = {
       source = "hashicorp/azurerm"
-      # This configuration uses the 4.x schema: storage_account_id (added in
-      # 4.9.0) and enable_bgp (removed in 5.0). 4.x also defaults the public
-      # IP SKU to Standard, which VpnGw2 requires.
+      # 5.x names: bgp_enabled, rbac_authorization_enabled, https_traffic_only_enabled,
+      # and enabled_metric. VpnGw2 requires a Standard SKU public IP.
       version = "~> 5.16"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.12"
     }
   }
 }
