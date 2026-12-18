@@ -1,0 +1,19 @@
+location             = "westeurope"
+rg_name              = "rg-accounting-office"
+subscription_id      = "00000000-0000-0000-0000-000000000000"
+office_public_ip     = "203.0.113.10"
+office_address_space = "192.168.1.0/24"
+vm_admin_username    = "azureadmin"
+storage_account_name = "acctfiles01"
+file_share_name      = "sharedfiles"
+file_quota_gb        = 2048
+key_vault_name       = "kv-acct-office01"
+
+# Public CIDR of the machine that runs Terraform. A single address is a /32.
+# Replace 203.0.113.10; it is a documentation address, not a real office IP.
+key_vault_allowed_ips = ["203.0.113.10/32"]
+
+# Leave vm_admin_password and vpn_shared_key unset. Terraform generates them
+# and stores them in Key Vault. Set them only to supply an existing value.
+
+enable_secondary_dc = false

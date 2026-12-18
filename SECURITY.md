@@ -12,4 +12,4 @@ Please allow time to investigate before any public disclosure. A public GitHub i
 
 ## Secrets
 
-Do not commit Terraform variable files, state, or plan output. Those files are gitignored. Supply subscription IDs, VPN pre-shared keys, and VM administrator passwords at apply time.
+Do not commit Terraform variable files, `backend.tf`, state, or plan output. Those files are gitignored. Supply the subscription ID and office network values at apply time. Leave the VM administrator password and VPN pre-shared key unset so Terraform generates them and stores them in Key Vault. State still contains those values, so keep state in the locked Azure Storage backend.
